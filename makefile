@@ -21,15 +21,13 @@ COMMIT ?= $(shell git rev-parse --short HEAD)
 # A release version is exactly vMAJOR.MINOR.PATCH on a clean, tagged commit.
 IS_RELEASE := $(shell echo '$(VERSION)' | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$$' && echo yes)
 SEMVER := $(patsubst v%,%,$(VERSION))
-SEMVER_MINOR := $(word 1,$(subst ., ,$(SEMVER))).$(word 2,$(subst ., ,$(SEMVER)))
-SEMVER_MAJOR := $(word 1,$(subst ., ,$(SEMVER)))
 
 DOCKER_BUILD_ARGS = --platform $(PLATFORMS) -f cmd/exporter/Dockerfile \
 	--build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT)
 
-# Release: X.Y.Z, X.Y, X, latest and sha-<commit>. Otherwise: sha-<commit> only.
+# Release: X.Y.Z, latest and sha-<commit>. Otherwise: sha-<commit> only.
 ifeq ($(IS_RELEASE),yes)
-DOCKER_TAGS = -t $(IMAGE_REPO):$(SEMVER) -t $(IMAGE_REPO):$(SEMVER_MINOR) -t $(IMAGE_REPO):$(SEMVER_MAJOR) -t $(IMAGE_REPO):latest -t $(IMAGE_REPO):sha-$(COMMIT)
+DOCKER_TAGS = -t $(IMAGE_REPO):$(SEMVER) -t $(IMAGE_REPO):latest -t $(IMAGE_REPO):sha-$(COMMIT)
 else
 DOCKER_TAGS = -t $(IMAGE_REPO):sha-$(COMMIT)
 endif
