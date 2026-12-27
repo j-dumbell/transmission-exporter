@@ -18,6 +18,12 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
+// Set at build time via -ldflags "-X main.version=... -X main.commit=...".
+var (
+	version = "dev"
+	commit  = "unknown"
+)
+
 func main() {
 	logHandler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: getLogLevel(),
@@ -31,6 +37,8 @@ func main() {
 }
 
 func run(logger *slog.Logger) error {
+	logger.Info("starting transmission exporter", "version", version, "commit", commit)
+
 	host, errHost := getEnv("TRANSMISSION_HOST")
 	user, errUser := getEnv("TRANSMISSION_USER")
 	password, errPass := getEnv("TRANSMISSION_PASSWORD")
@@ -60,6 +68,15 @@ func run(logger *slog.Logger) error {
 	reg := prometheus.NewRegistry()
 	if err := reg.Register(transmissionExporter); err != nil {
 		return fmt.Errorf("error registering collector: %w", err)
+	}
+
+	buildInfo := prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "transmission_exporter_build_info",
+		Help: "Build information about the exporter. Always 1.",
+	}, []string{"version", "commit"})
+	buildInfo.WithLabelValues(version, commit).Set(1)
+	if err := reg.Register(buildInfo); err != nil {
+		return fmt.Errorf("error registering build info: %w", err)
 	}
 
 	mux := http.NewServeMux()
